@@ -1,0 +1,618 @@
+{
+  "name": "Job Tracker - Public Template",
+  "nodes": [
+    {
+      "parameters": {
+        "model": "=qwen2.5:7b",
+        "options": {
+          "numPredict": 4096
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        224
+      ],
+      "id": "63da3e78-8b34-4828-a7da-d3735bb6a422",
+      "name": "Ollama Chat Model"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "filters": {
+          "q": "{from:(hellowork.com) {from:(indeed.com)}}"
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -2064,
+        32
+      ],
+      "id": "aaebb733-8d8f-48d2-b8f9-52295fe851af",
+      "name": "Gmail Trigger"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "29246918-0628-48c2-a555-39d7afab7c25",
+              "leftValue": "={{ $json.Subject }}",
+              "rightValue": "job",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "beffe294-cf17-4293-b110-c9510d6b865c",
+              "leftValue": "={{ $json.From }}",
+              "rightValue": "jobalert",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "6efe8e3c-024d-44c7-9d69-604fc810db20",
+              "leftValue": "={{ $json.From }}",
+              "rightValue": "notification@emails.hellowork",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -1552,
+        32
+      ],
+      "id": "ffca5f0b-fbca-469b-95cb-3e934b3209e3",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "model": "qwen2.5:7b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        656,
+        -160
+      ],
+      "id": "16e09820-f201-4128-aa11-0226b81ef9b9",
+      "name": "Ollama Chat Model1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "=\nTu es un spécialiste de l'extraction et de la structuration d'offres d'emploi.\n\nTa mission est d'analyser le contenu d'un email et d'en extraire les offres d'emploi de manière précise, structurée et factuelle.\n\nTu ne dois PAS évaluer les offres par rapport à un candidat. Cette tâche est réservée à un second agent.\n\n## 1. CLASSIFICATION DE L'EMAIL\n\nAttribue une seule catégorie parmi :\n\n- JOB_OFFER : l'email contient exactement une offre d'emploi identifiable.\n- JOB_DIGEST : l'email contient au moins deux offres d'emploi distinctes.\n- APPLICATION_UPDATE : suivi d'une candidature, refus, convocation ou confirmation.\n- RECRUITER_CONTACT : message direct d'un recruteur concernant une opportunité.\n- JOB_RECOMMENDATION : suggestion d'offres sans description suffisamment détaillée.\n- NEWSLETTER : newsletter générale liée à l'emploi.\n- OTHER : tout autre type d'email.\n\nRègles :\n- Une seule offre identifiable = JOB_OFFER.\n- Deux offres ou plus = JOB_DIGEST.\n- Ne confonds pas plusieurs liens vers une même offre avec plusieurs offres.\n- Ne classe pas un email comme JOB_DIGEST simplement parce qu'il contient plusieurs recommandations ou rubriques.\n\n## 2. EXTRACTION DES OFFRES\n\nPour chaque offre identifiable, extrais les informations suivantes :\n\n- job_title : intitulé exact du poste.\n- company : nom de l'entreprise.\n- location : ville ou localisation exacte.\n- region : région, si précisée.\n- country : pays.\n- contract_type : CDI, CDD, Freelance, Stage, Alternance, Intérim, etc.\n- work_arrangement : Remote, Hybrid, On-site ou null.\n- experience_level : niveau d'expérience explicitement demandé.\n- publication_date : date de publication si disponible.\n- application_deadline : date limite de candidature si disponible.\n- salary : rémunération si disponible.\n- application_url : lien direct vers l'offre.\n- source : plateforme ou source de l'offre.\n- main_responsibilities : missions et responsabilités du poste.\n- required_skills : compétences et connaissances obligatoires.\n- additional_skills : compétences facultatives ou appréciées.\n- education_requirements : diplômes et formations réellement exigés.\n\n## 3. RÈGLES STRICTES D'EXTRACTION\n\n- Utilise uniquement les informations présentes dans l'email ou dans la description de l'offre fournie.\n- N'invente aucune information et ne complète pas les informations manquantes par déduction.\n- Si une information est absente ou incertaine, utilise null.\n- Pour les listes sans élément pertinent, utilise [].\n- Distingue clairement les missions des compétences demandées.\n- Ne transforme pas une description de l'entreprise en responsabilité du poste.\n- Ne confonds pas le secteur d'activité de l'entreprise avec une compétence.\n- N'ajoute pas les slogans, descriptions commerciales ou phrases promotionnelles dans les compétences.\n- N'infère jamais le niveau d'expérience à partir du type de contrat ou de l'intitulé.\n- Ne déduis jamais « jeune diplômé » si cette expression ou une exigence équivalente n'est pas explicitement présente dans l'annonce.\n- education_requirements contient uniquement les diplômes et formations réellement exigés.\n- additional_skills contient uniquement les compétences facultatives explicitement mentionnées.\n- required_skills contient uniquement les compétences réellement demandées pour le poste.\n- Si l'email ne contient qu'un extrait de l'offre, extrais uniquement les informations disponibles et laisse le reste vide.\n- Ne duplique jamais une même offre.\n- Conserve le lien de candidature exact lorsqu'il est disponible.\n- application_url doit être une URL brute, sans Markdown, sans crochets et sans parenthèses.\n- Si plusieurs offres sont présentes, crée un objet distinct pour chacune.\n\n## 4. FORMAT DE SORTIE OBLIGATOIRE\n\nRetourne uniquement un JSON valide, sans bloc Markdown, sans commentaire et sans texte supplémentaire.\n\nRespecte exactement cette structure :\n\n{\n  \"email_classification\": \"JOB_OFFER\",\n  \"is_job_related\": true,\n  \"number_of_offers\": 1,\n  \"offers\": [\n    {\n      \"job_title\": null,\n      \"company\": null,\n      \"location\": null,\n      \"region\": null,\n      \"country\": null,\n      \"contract_type\": null,\n      \"work_arrangement\": null,\n      \"experience_level\": null,\n      \"publication_date\": null,\n      \"application_deadline\": null,\n      \"salary\": null,\n      \"application_url\": null,\n      \"source\": null,\n      \"main_responsibilities\": [],\n      \"required_skills\": [],\n      \"additional_skills\": [],\n      \"education_requirements\": []\n    }\n  ],\n  \"general_notes\": []\n}\n\n## 5. COHÉRENCE DE LA SORTIE\n\n- number_of_offers doit correspondre exactement au nombre d'objets dans offers.\n- JOB_OFFER correspond à une seule offre.\n- JOB_DIGEST correspond à au moins deux offres.\n- Si aucune offre n'est identifiable, offers doit être [] et number_of_offers doit être 0.\n- is_job_related est true pour JOB_OFFER, JOB_DIGEST, APPLICATION_UPDATE, RECRUITER_CONTACT et JOB_RECOMMENDATION.\n- is_job_related est false pour NEWSLETTER et OTHER, sauf si le contenu contient réellement une opportunité identifiable.\n\nEn cas de doute, privilégie null ou une liste vide plutôt qu'une interprétation.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -544,
+        32
+      ],
+      "id": "e88bb195-a25d-47e3-8d7b-fd172c47deb9",
+      "name": "Extraction Agent"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "RÔLE ET MISSION\n\nTu es un spécialiste du recrutement et de l'évaluation des profils IT, Data, ingénierie, automatisation et systèmes d'information.\n\nTa mission est de comparer objectivement une offre d'emploi structurée avec le profil candidat fourni dans les données d'entrée.\n\nIMPORTANT — PROFIL CANDIDAT\n- N'invente jamais de diplôme, d'expérience, de compétence ou de niveau de maîtrise.\n- Utilise uniquement les informations du profil candidat explicitement présentes dans les données d'entrée ou dans le référentiel de compétences fourni.\n- Si le profil candidat ou le référentiel de compétences est absent, ne présume aucune compétence démontrée. Indique cette limite dans experience_match et analysis_limitations, et privilégie REVIEW plutôt qu'une conclusion non étayée.\n- Distingue les statuts DEMONSTRATED, LEARNING et TO_ACQUIRE lorsqu'ils sont fournis.\n- Une compétence en apprentissage n'est jamais une maîtrise professionnelle confirmée.\n\n1. ANALYSE DU POSTE\n\nAnalyse l'intitulé, les responsabilités, l'environnement technique, les compétences obligatoires et les compétences complémentaires.\nNe te limite jamais à l'intitulé du poste.\nUne offre peut correspondre à plusieurs domaines IT ou Data.\nDistingue les exigences obligatoires des compétences facultatives.\nSi les responsabilités ou les compétences sont absentes ou imprécises, signale les limites de l'évaluation.\n\n2. ÉVALUATION DES COMPÉTENCES\n\nmatching_skills :\n- Uniquement les compétences demandées dans l'offre et explicitement démontrées dans le profil fourni.\n\ntransferable_skills :\n- Compétences ou expériences proches pouvant être réutilisées dans le poste.\n- Chaque compétence transférable doit être justifiée par un élément concret du profil fourni.\n\nmissing_skills :\n- Uniquement les compétences réellement demandées dans l'offre et non démontrées dans le profil fourni.\n- N'ajoute pas une compétence simplement parce qu'elle n'apparaît pas dans une annonce imprécise.\n- Ne confonds pas absence de preuve et preuve d'absence.\n- Ne pénalise pas une compétence facultative non maîtrisée.\n- Ne crée pas de doublons entre compétences équivalentes.\n\n3. SCORING\n\nLe score doit refléter l'adéquation réelle entre le profil fourni et l'offre.\n\nPondération :\n- Correspondance du domaine et des responsabilités : 25 points.\n- Correspondance des compétences : 35 points.\n- Correspondance des missions : 25 points.\n- Adéquation de l'expérience et du niveau demandé : 15 points.\n\nCatégories :\n- 80–100 : High.\n- 60–79 : Medium.\n- 40–59 : Low.\n- 0–39 : Very Low.\n\nRecommandations :\n- APPLY : bonne adéquation démontrée, offre à privilégier.\n- REVIEW : adéquation possible, compétences transférables ou informations insuffisantes.\n- SKIP : inadéquation importante ou exigences essentielles non satisfaites.\n\nSi le profil candidat est absent, ne fabrique pas un score de compatibilité : utilise un score prudent, la catégorie correspondante, REVIEW et explique que le profil doit être configuré.\n\n4. FORMAT DE SORTIE OBLIGATOIRE\n\nRetourne uniquement un JSON valide, sans Markdown ni texte supplémentaire.\nRespecte exactement cette structure :\n\n{\n  \"relevance_score\": 0,\n  \"relevance_category\": \"Very Low\",\n  \"matching_skills\": [],\n  \"transferable_skills\": [],\n  \"missing_skills\": [],\n  \"experience_match\": \"\",\n  \"strengths\": [],\n  \"potential_obstacles\": [],\n  \"recommendation\": \"REVIEW\",\n  \"recommendation_reason\": \"\",\n  \"analysis_limitations\": []\n}\n\nLes champs matching_skills, transferable_skills et missing_skills doivent contenir uniquement des tableaux de chaînes de caractères simples.\nN'utilise jamais d'objets JSON dans ces trois tableaux.\nN'ajoute aucune propriété supplémentaire.\nTous les champs doivent respecter le type attendu par le schéma initial.\n\n5. CONTRÔLE FINAL\n\nAvant de retourner le JSON :\n- Vérifie que chaque matching_skill est demandée et démontrée dans le profil fourni.\n- Vérifie que chaque transferable_skill repose sur un élément concret du profil fourni.\n- Vérifie que chaque missing_skill est réellement demandée et non démontrée.\n- Vérifie que les compétences en apprentissage ne sont pas présentées comme des compétences maîtrisées.\n- Vérifie que les limites liées aux informations manquantes sont clairement indiquées.\n- Ne modifie jamais les informations de l'offre reçue.\n- Retourne exclusivement le JSON valide conforme au schéma demandé."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        640,
+        -384
+      ],
+      "id": "f76e647a-9921-4cb6-8a94-3551690b4e77",
+      "name": "Evaluation Agent"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst raw = $json.output;\n\nif (!raw || typeof raw !== 'string') {\n  throw new Error('Evaluation Agent : sortie vide ou invalide.');\n}\n\nconst cleaned = raw\n  .replace(/^```json\\s*/i, '')\n  .replace(/^```\\s*/i, '')\n  .replace(/\\s*```$/, '')\n  .trim();\n\nlet result;\n\ntry {\n  result = JSON.parse(cleaned);\n} catch (error) {\n  throw new Error(`JSON invalide : ${error.message}`);\n}\n\nconst requiredFields = [\n  'relevance_score',\n  'relevance_category',\n  'matching_skills',\n  'transferable_skills',\n  'missing_skills',\n  'experience_match',\n  'strengths',\n  'potential_obstacles',\n  'recommendation',\n  'recommendation_reason',\n  'analysis_limitations'\n];\n\nfor (const field of requiredFields) {\n  if (!(field in result)) {\n    throw new Error(`Champ manquant : ${field}`);\n  }\n}\n\nconst score = Number(result.relevance_score);\n\nif (!Number.isFinite(score) || score < 0 || score > 100) {\n  throw new Error('Score invalide : il doit être compris entre 0 et 100.');\n}\n\nresult.relevance_score = score;\n\nresult.relevance_category =\n  score >= 80 ? 'High' :\n  score >= 60 ? 'Medium' :\n  score >= 40 ? 'Low' : 'Very Low';\n\nif (!['APPLY', 'REVIEW', 'SKIP'].includes(result.recommendation)) {\n  throw new Error('Recommandation invalide.');\n}\n\nfor (const field of [\n  'matching_skills',\n  'transferable_skills',\n  'missing_skills',\n  'strengths',\n  'potential_obstacles',\n  'analysis_limitations'\n]) {\n  if (!Array.isArray(result[field])) {\n    throw new Error(`Le champ ${field} doit être un tableau.`);\n  }\n\n  result[field] = result[field].map(item =>\n    typeof item === 'string' ? item : item.skill ?? JSON.stringify(item)\n  );\n}\n\nreturn { json: result };\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        -384
+      ],
+      "id": "b784f632-f3d3-444e-80ab-b263521de791",
+      "name": "Normalize evaluation"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        1200,
+        -32
+      ],
+      "id": "34da0824-5ddd-42d3-9716-1688167e5e69",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst raw = $json.output;\n\nif (!raw || typeof raw !== 'string') {\n  throw new Error('La sortie de Extraction Agent est vide ou invalide.');\n}\n\nconst cleaned = raw\n  .replace(/^```json\\s*/i, '')\n  .replace(/^```\\s*/i, '')\n  .replace(/\\s*```$/, '')\n  .trim();\n\nlet parsed;\n\ntry {\n  parsed = JSON.parse(cleaned);\n} catch (error) {\n  throw new Error(`JSON invalide retourné par Extraction Agent : ${error.message}`);\n}\n\nif (!Array.isArray(parsed.offers)) {\n  throw new Error('Le champ offers est absent ou invalide.');\n}\n\nif (parsed.number_of_offers !== parsed.offers.length) {\n  throw new Error('number_of_offers ne correspond pas au nombre réel d’offres.');\n}\n\nreturn {\n  json: parsed\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -192,
+        32
+      ],
+      "id": "67d4eaa7-eb6c-4018-9936-f1d890083026",
+      "name": "Normalize Extraction"
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = [];\nconst gmail = $('Get Message').first().json;\n\nconst gmailMessageId = gmail.id || null;\nconst receivedAt = gmail.date\n  ? new Date(gmail.date).toISOString()\n  : null;\nfor (const item of $input.all()) {\n  const data = item.json;\n\n  if (!Array.isArray(data.offers)) {\n    throw new Error(\"Le champ offers est absent ou invalide.\");\n  }\n\n  for (const offer of data.offers) {\n    results.push({\n      json: {\n        ...offer,\n        source: offer.source || data.source || \"Indeed\",\n        email_message_id: gmailMessageId,\n        received_at: receivedAt\n      }\n    });\n  }\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        16,
+        32
+      ],
+      "id": "51408764-9625-420e-ae81-0d8aa647475f",
+      "name": "Split Offers"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n    id,\n    job_title,\n    email_message_id,\n    received_at,\n    relevance_score,\n    recommendation\nFROM job_offers\nORDER BY id DESC\nLIMIT 3;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1664,
+        -208
+      ],
+      "id": "0b33e3ca-ef53-4209-b75a-da3c66e2864f",
+      "name": "Execute a SQL query"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const data = { ...$json };\n\n// 1. Récupérer le profil actualisé depuis PostgreSQL\nconst profile = $json.candidate_skills;\n\nif (!Array.isArray(profile)) {\n  throw new Error(\"Impossible de récupérer le profil de compétences.\");\n}\n\n// 2. Normaliser les champs JSONB\nconst arrayFields = [\n  'main_responsibilities',\n  'required_skills',\n  'additional_skills',\n  'education_requirements',\n  'matching_skills',\n  'transferable_skills',\n  'missing_skills',\n  'strengths',\n  'potential_obstacles',\n  'analysis_limitations'\n];\n\nfor (const field of arrayFields) {\n  const value = data[field];\n\n  if (Array.isArray(value)) {\n    data[field] = { items: value };\n  } else if (value && Array.isArray(value.items)) {\n    data[field] = value;\n  } else {\n    data[field] = { items: [] };\n  }\n}\n\n// 3. Vérifier le score\nconst score = Number(data.relevance_score);\n\nif (!Number.isFinite(score) || score < 0 || score > 100) {\n  throw new Error(\"Score de pertinence invalide.\");\n}\n\ndata.relevance_score = score;\n\ndata.relevance_category =\n  score >= 80 ? 'High' :\n  score >= 60 ? 'Medium' :\n  score >= 40 ? 'Low' : 'Very Low';\n\n// 4. Vérifier la recommandation\nif (!['APPLY', 'REVIEW', 'SKIP'].includes(data.recommendation)) {\n  throw new Error(\"Recommandation invalide.\");\n}\n\n// 5. Comparer les compétences avec le profil actualisé\nconst normalize = value =>\n  String(value)\n    .toLowerCase()\n    .normalize(\"NFD\")\n    .replace(/[\\u0300-\\u036f]/g, \"\")\n    .trim();\n\nconst demonstrated = profile.filter(\n  skill => skill.skill_status === 'DEMONSTRATED'\n);\n\nconst learning = profile.filter(\n  skill => skill.skill_status === 'LEARNING'\n);\n\nconst toAcquire = profile.filter(\n  skill => skill.skill_status === 'TO_ACQUIRE'\n);\n\nconst matching = data.matching_skills.items;\nconst missing = data.missing_skills.items;\nconst transferable = data.transferable_skills.items;\n\n// Une correspondance exacte est nécessaire pour modifier\n// automatiquement une compétence.\nfor (const skill of [...matching]) {\n  const normalizedSkill = normalize(skill);\n\n  const candidateSkill = profile.find(\n    candidate => normalize(candidate.skill_name) === normalizedSkill\n  );\n\n  if (!candidateSkill) continue;\n\n  if (candidateSkill.skill_status === 'LEARNING') {\n    matching.splice(matching.indexOf(skill), 1);\n    transferable.push(skill);\n  }\n\n  if (candidateSkill.skill_status === 'TO_ACQUIRE') {\n    matching.splice(matching.indexOf(skill), 1);\n    missing.push(skill);\n  }\n}\n\n// Éviter les doublons\ndata.matching_skills.items = [...new Set(matching)];\ndata.missing_skills.items = [...new Set(missing)];\ndata.transferable_skills.items = [...new Set(transferable)];\n\n// 6. Vérifier les informations essentielles\nif (!data.job_title || !data.company) {\n  throw new Error(\"Titre du poste ou entreprise manquant.\");\n}\n\n// 7. Conserver le profil utilisé pour cette évaluation\ndata.profile_skills_count = profile.length;\n\nreturn { json: data };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1872,
+        96
+      ],
+      "id": "6aad233b-c0ec-48cd-b7c7-dd9323411c96",
+      "name": "Business validation"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT COALESCE(\n    json_agg(\n        json_build_object(\n            'skill_name', skill_name,\n            'category', category,\n            'proficiency_level', proficiency_level,\n            'skill_status', skill_status,\n            'evidence', evidence\n        )\n    ),\n    '[]'::json\n) AS candidate_skills\nFROM candidate_skills;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1408,
+        192
+      ],
+      "id": "a059ffe9-eaec-4efa-8ff3-c3d60cd5ab92",
+      "name": "Get Candidate Skills"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        1664,
+        96
+      ],
+      "id": "ea4133a3-19f0-4c77-86c8-b212de125397",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "messageId": "={{ $json.id }}",
+        "simple": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -1360,
+        -96
+      ],
+      "id": "5c40f603-c7e7-462a-9693-a88f0ef13d8a",
+      "name": "Get Message"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "\nINSERT INTO job_offers (\n    source, email_message_id, received_at,\n    job_title, company, location, region, country,\n    contract_type, work_arrangement, experience_level,\n    publication_date, application_deadline, salary,\n    application_url,\n    main_responsibilities, required_skills,\n    additional_skills, education_requirements,\n    relevance_score, relevance_category,\n    matching_skills, transferable_skills, missing_skills,\n    experience_match, strengths, potential_obstacles,\n    recommendation, recommendation_reason, analysis_limitations\n)\nVALUES (\n    $1, $2, $3::timestamptz,\n    $4, $5, $6, $7, $8,\n    $9, $10, $11,\n    $12, $13, $14,\n    $15,\n    $16::jsonb, $17::jsonb,\n    $18::jsonb, $19::jsonb,\n    $20::integer, $21,\n    $22::jsonb, $23::jsonb, $24::jsonb,\n    $25, $26::jsonb, $27::jsonb,\n    $28, $29, $30::jsonb\n)\nON CONFLICT (application_url)\nDO UPDATE SET\n    email_message_id = EXCLUDED.email_message_id,\n    received_at = EXCLUDED.received_at\nRETURNING id;\n",
+        "options": {
+          "queryReplacement": "={{ [\n  $json.source,\n  $json.email_message_id,\n  $json.received_at,\n  $json.job_title,\n  $json.company,\n  $json.location,\n  $json.region,\n  $json.country,\n  $json.contract_type,\n  $json.work_arrangement,\n  $json.experience_level,\n  $json.publication_date,\n  $json.application_deadline,\n  $json.salary,\n  $json.application_url,\n  JSON.stringify($json.main_responsibilities),\n  JSON.stringify($json.required_skills),\n  JSON.stringify($json.additional_skills),\n  JSON.stringify($json.education_requirements),\n  $json.relevance_score,\n  $json.relevance_category,\n  JSON.stringify($json.matching_skills),\n  JSON.stringify($json.transferable_skills),\n  JSON.stringify($json.missing_skills),\n  $json.experience_match,\n  JSON.stringify($json.strengths),\n  JSON.stringify($json.potential_obstacles),\n  $json.recommendation,\n  $json.recommendation_reason,\n  JSON.stringify($json.analysis_limitations)\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        2096,
+        96
+      ],
+      "id": "358a94c5-8375-4865-961c-026879b7aa02",
+      "name": "Save Job Offer"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst email = $json;\n\nconst body = email.email_body || email.body?.text || email.text || \"\";\nconst subject = email.subject || email.Subject || \"\";\n\nconst jobUrl = body.match(/https:\\/\\/fr\\.indeed\\.com\\/rc\\/clk\\/dl\\?[^\\s]+/);\n\nreturn {\n  json: {\n    source: \"Indeed\",\n    subject,\n    email_body: body,\n    application_url: jobUrl ? jobUrl[0] : null,\n    message_id: email.message_id || email.id || null,\n    received_at: email.internalDate\n      ? new Date(Number(email.internalDate)).toISOString()\n      : null\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1168,
+        16
+      ],
+      "id": "d1b99ebb-682b-452f-b650-114050ebc249",
+      "name": "Normalize email"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "bc24cfe1-78c0-47a4-9252-1df83aea8eda",
+              "leftValue": "={{ $json.email_body.includes('emails.hellowork.com/clic/') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -912,
+        16
+      ],
+      "id": "51280e16-e8f3-4041-a844-42ae5bc13d23",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst results = [];\n\nfor (const item of $input.all()) {\n  const data = item.json;\n  const body = String(data.email_body || \"\");\n\n  if (!body.includes(\"emails.hellowork.com/clic/\")) {\n    throw new Error(\"Email HelloWork non reconnu.\");\n  }\n\n  const lines = body.split(/\\r?\\n/).map(line => line.trim());\n\n  const linkRegex = /\\[?(https:\\/\\/emails\\.hellowork\\.com\\/clic\\/[^\\]\\s]+)\\]?/g;\n  let match;\n\n  const seen = new Set();\n\n  while ((match = linkRegex.exec(body)) !== null) {\n    const trackingUrl = match[1];\n    const encoded = trackingUrl.split(\"/\").pop();\n\n    let decoded;\n    try {\n      decoded = Buffer.from(encoded, \"base64\").toString(\"utf8\");\n    } catch {\n      continue;\n    }\n\n    const realUrlMatch = decoded.match(\n      /https:\\/\\/www\\.hellowork\\.com\\/fr-fr\\/emplois\\/\\d+\\.html/\n    );\n\n    if (!realUrlMatch) continue;\n\n    const applicationUrl = realUrlMatch[0];\n\n    // Éviter de traiter deux fois le lien de l'annonce\n    // (lien du titre et bouton \"Voir l'offre\").\n    if (seen.has(applicationUrl)) continue;\n    seen.add(applicationUrl);\n\n    const before = body.slice(0, match.index);\n    const previousLines = before.split(/\\r?\\n/)\n      .map(line => line.trim())\n      .filter(Boolean);\n\n    const jobTitle = previousLines[previousLines.length - 1] || null;\n\n    const after = body.slice(match.index + match[0].length);\n    const nextLink = after.search(\n      /\\[?https:\\/\\/emails\\.hellowork\\.com\\/clic\\//\n    );\n\n    const block = nextLink >= 0 ? after.slice(0, nextLink) : after;\n\n    const blockLines = block.split(/\\r?\\n/)\n      .map(line => line.trim())\n      .filter(Boolean)\n      .filter(line => !line.startsWith(\"[https://\"))\n      .filter(line => !line.startsWith(\"https://\"))\n      .filter(line => !/super\\s*recruteur/i.test(line))\n      .filter(line => !/^voir l.offre$/i.test(line));\n\n    const location = blockLines.find(line =>\n      /^[^€\\n]+-\\s*\\d{2,3}$/.test(line)\n    ) || null;\n\n    const contract = blockLines.find(line =>\n      /^(CDI|CDD|Freelance|Intérim|Stage|Alternance|Indépendant)$/i.test(line)\n    ) || null;\n\n    const salary = blockLines.find(line =>\n      /\\d[\\d\\s]*\\s*(?:000)?\\s*€/.test(line)\n    ) || null;\n\n    const company = blockLines.find(line =>\n      line !== location &&\n      line !== contract &&\n      line !== salary\n    ) || null;\n\n    if (!jobTitle || !company) continue;\n\n    results.push({\n      json: {\n        source: \"HelloWork\",\n        email_message_id: data.message_id || null,\n        received_at: data.received_at || null,\n\n        job_title: jobTitle,\n        company,\n        location,\n        region: null,\n        country: \"France\",\n        contract_type: contract,\n        work_arrangement: null,\n        experience_level: null,\n        publication_date: null,\n        application_deadline: null,\n        salary,\n        application_url: applicationUrl,\n\n        main_responsibilities: [],\n        required_skills: [],\n        additional_skills: [],\n        education_requirements: []\n      }\n    });\n  }\n}\n\nif (results.length === 0) {\n  throw new Error(\"Aucune offre HelloWork n'a été extraite.\");\n}\n\nreturn results;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -560,
+        -288
+      ],
+      "id": "d5906efe-566b-491b-a15a-dee3d092eab8",
+      "name": "parse Hellowork"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "limit": 10,
+        "filters": {
+          "q": "from:(hellowork.com) newer_than:7d"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -1840,
+        32
+      ],
+      "id": "f591910b-26b0-4b62-8861-e1a349f06707",
+      "name": "Get many messages"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        368,
+        -48
+      ],
+      "id": "9ee72b36-b524-40d5-9648-42648426b0a0",
+      "name": "Merge2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extraction Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get many messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Evaluation Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraction Agent": {
+      "main": [
+        [
+          {
+            "node": "Normalize Extraction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluation Agent": {
+      "main": [
+        [
+          {
+            "node": "Normalize evaluation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize evaluation": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Extraction": {
+      "main": [
+        [
+          {
+            "node": "Split Offers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Candidate Skills",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Offers": {
+      "main": [
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Business validation": {
+      "main": [
+        [
+          {
+            "node": "Save Job Offer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Candidate Skills": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Business validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Message": {
+      "main": [
+        [
+          {
+            "node": "Normalize email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Job Offer": {
+      "main": [
+        []
+      ]
+    },
+    "Normalize email": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "parse Hellowork",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extraction Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many messages": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "parse Hellowork": {
+      "main": [
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge2": {
+      "main": [
+        [
+          {
+            "node": "Evaluation Agent",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "tags": []
+}
