@@ -86,6 +86,26 @@ The Metabase dashboard provides an overview of collected opportunities, includin
 
 ## Security
 
+
+## Workflow n8n
+
+Le workflow est disponible dans `workflows/job-tracker-public-template.json`.
+
+### Fonctionnalités
+- Collecte des offres depuis Gmail (Indeed et HelloWork).
+- Extraction des informations avec Ollama.
+- Évaluation de la pertinence des offres.
+- Validation des compétences du candidat.
+- Stockage des offres dans PostgreSQL.
+
+### Prérequis
+- n8n
+- Ollama avec un modèle compatible
+- PostgreSQL
+- Un compte Gmail configuré dans n8n
+
+> Ce fichier est un modèle public : les identifiants et paramètres personnels doivent être configurés après import.
+
 The repository does not contain API credentials, passwords, personal email content, or private candidate information.
 
 All sensitive configuration should be managed through environment variables and local credentials.
