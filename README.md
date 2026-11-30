@@ -1,2 +1,91 @@
-# ai-job-search-automation
-AI-powered job search automation using n8n, Ollama, PostgreSQL and Metabase. Automates job offer extraction, candidate matching, scoring and tracking.
+# AI-Powered Job Search Automation
+
+An automated job monitoring and matching system built with **n8n, Ollama, PostgreSQL, and Metabase**.
+
+This project aims to simplify the job search process by automatically collecting job opportunities, extracting relevant information, evaluating candidate-job compatibility using a local Large Language Model (LLM), and organizing results in an interactive dashboard.
+
+## Project Overview
+
+The system processes job alert emails and transforms them into structured, searchable job opportunities.
+
+Each offer is evaluated against a candidate skills profile and assigned a relevance score and recommendation.
+
+## Architecture
+
+```text
+Gmail Job Alerts
+       |
+       v
+      n8n
+       |
+       v
+Email Processing & Job Extraction
+       |
+       v
+ Local LLM (Ollama)
+    Qwen 2.5 7B
+       |
+       v
+Candidate-Job Matching
+       |
+       v
+Business Validation
+       |
+       v
+   PostgreSQL
+       |
+       v
+    Metabase
+       |
+       v
+Interactive Dashboard
+```
+
+## Tech Stack
+
+| Technology | Purpose |
+|---|---|
+| n8n | Workflow automation and orchestration |
+| Ollama | Local LLM execution |
+| Qwen 2.5 7B | Job information extraction and evaluation |
+| PostgreSQL | Structured data storage |
+| Metabase | Data visualization and analytics |
+| Docker Compose | Containerized infrastructure |
+| Gmail API | Job alert ingestion |
+
+## Key Features
+
+- Automated ingestion of job alert emails.
+- Support for Indeed and HelloWork email formats.
+- Job offer extraction and normalization.
+- AI-powered job relevance evaluation.
+- Candidate skills profile stored in PostgreSQL.
+- Matching, transferable and missing skills identification.
+- Relevance scoring and application recommendations.
+- Duplicate offer prevention.
+- Interactive dashboard with filtering and prioritization.
+
+## Dashboard
+
+The Metabase dashboard provides an overview of collected opportunities, including:
+- Total number of job offers.
+- Distribution of application recommendations.
+- Offers ranked by relevance score.
+- Priority opportunities to review.
+- Filtering by source and contract type.
+
+
+
+
+## Future Improvements
+
+- Add more job alert sources.
+- Implement automated notifications for high-priority opportunities.
+- Improve monitoring and error handling.
+- Expand dashboard analytics.
+
+## Security
+
+The repository does not contain API credentials, passwords, personal email content, or private candidate information.
+
+All sensitive configuration should be managed through environment variables and local credentials.
