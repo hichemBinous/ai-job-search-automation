@@ -10,6 +10,16 @@ The system processes job alert emails and transforms them into structured, searc
 
 Each offer is evaluated against a candidate skills profile and assigned a relevance score and recommendation.
 
+## Workflow
+
+
+<img width="1317" height="350" alt="image" src="https://github.com/user-attachments/assets/d94079d0-dcaa-49ce-9413-3747d1487d3b" />
+
+
+## Dashboard
+
+<img width="932" height="886" alt="image" src="https://github.com/user-attachments/assets/a3b976fe-867e-4fdb-814d-a46b683f4a21" />
+
 ## Architecture
 
 ```text
@@ -109,3 +119,6 @@ Le workflow est disponible dans `workflows/job-tracker-public-template.json`.
 The repository does not contain API credentials, passwords, personal email content, or private candidate information.
 
 All sensitive configuration should be managed through environment variables and local credentials.
+
+
+
