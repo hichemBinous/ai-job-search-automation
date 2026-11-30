@@ -1,10 +1,16 @@
+
 # Environment variables and secrets
 .env
 .env.*
 !.env.example
 
-# Local configuration
-searxng-setting.yml
-
-# n8n data
+# n8n local data
 .n8n/
+*.sqlite
+
+# Local databases
+*.db
+
+# Local SearXNG configuration
+searxng-setting.yml
+searxng-settings.yml
